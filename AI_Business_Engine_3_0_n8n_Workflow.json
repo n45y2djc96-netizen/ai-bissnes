@@ -1,0 +1,441 @@
+{
+  "name": "AI Business Engine 3.0 — Atomy + Universal Business Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "1a7f3a5e-telegram-trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -900,
+        100
+      ],
+      "webhookId": "ai-business-engine-telegram-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $json.message ?? $json.edited_message ?? {};\nconst text = (msg.text ?? msg.caption ?? '').trim();\nconst chatId = msg.chat?.id;\nconst userId = msg.from?.id;\nconst firstName = msg.from?.first_name ?? '';\nif (!chatId) {\n  return [{ json: { route: 'ignore', text: '', chatId: null, userId } }];\n}\nconst sections = {\n  '📦 Продукция Atomy': 'Продукция Atomy',\n  '💬 Помощь клиентам': 'Помощь клиентам',\n  '🚀 Обучение новичков': 'Обучение новичков',\n  '👥 Помощник команды': 'Помощник команды',\n  '📋 Планирование': 'Планирование',\n  '🌐 Другой бизнес': 'Другой бизнес'\n};\nlet route = 'ai';\nlet section = '';\nif (text === '/start' || text.startsWith('/start ')) route = 'start';\nelse if (text === '🛍 Официальный каталог Atomy') route = 'catalog';\nelse if (sections[text]) { route = 'section'; section = sections[text]; }\nelse if (text.startsWith('/')) route = 'help';\nreturn [{ json: { route, text, chatId, userId, firstName, section } }];"
+      },
+      "id": "2b8c4d6f-normalize",
+      "name": "Normalize + Route Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "catalog",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "catalog"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "ignore",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ignore"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "section",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "section"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3c9d5e7a-switch",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Normalize + Route Message').item.json.chatId }}",
+        "text": "Привет! Я AI Business Engine 3.0 — твой интеллектуальный помощник по Atomy и развитию бизнеса.\\n\\nЯ помогу разобраться в продукции, подготовить ответы клиентам, обучить новичков, организовать работу команды и разработать бизнес-процессы.\\n\\nВыбери нужный раздел или просто напиши свой вопрос.",
+        "additionalFields": {
+          "replyMarkup": "replyKeyboard",
+          "replyKeyboard": {
+            "rows": [
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "📦 Продукция Atomy"
+                    },
+                    {
+                      "text": "💬 Помощь клиентам"
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "🚀 Обучение новичков"
+                    },
+                    {
+                      "text": "👥 Помощник команды"
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "📋 Планирование"
+                    },
+                    {
+                      "text": "🌐 Другой бизнес"
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "🛍 Официальный каталог Atomy"
+                    }
+                  ]
+                }
+              }
+            ],
+            "resize_keyboard": true,
+            "is_persistent": true
+          }
+        }
+      },
+      "id": "4d0e6f8b-start",
+      "name": "Telegram — Welcome + Keyboard",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -120,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Normalize + Route Message').item.json.chatId }}",
+        "text": "Всю продукцию Atomy вы можете посмотреть здесь:\\nhttps://m.atomy.ru/category?sortType=POPULAR",
+        "additionalFields": {}
+      },
+      "id": "5e1f708c-catalog",
+      "name": "Telegram — Official Atomy Catalog",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -120,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Normalize + Route Message').item.json.chatId }}",
+        "text": "Напиши, пожалуйста, свой вопрос или команду обычным сообщением. Я помогу разобраться.",
+        "additionalFields": {}
+      },
+      "id": "6f20819d-help",
+      "name": "Telegram — Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -120,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Раздел: ' + ($('Normalize + Route Message').item.json.section || 'Общий вопрос') + '\\\\nСообщение пользователя: ' + $('Normalize + Route Message').item.json.text }}",
+        "options": {
+          "systemMessage": "Ты — AI Business Engine 3.0, русскоязычный интеллектуальный бизнес-помощник. Общайся дружелюбно, профессионально, естественно и по делу. По умолчанию отвечай кратко; если просят план или подробности — структурируй ответ. Учитывай выбранный раздел: Продукция Atomy; Помощь клиентам; Обучение новичков; Помощник команды; Планирование; Другой бизнес. Для другого бизнеса сначала уточни сферу, если она неизвестна.\\n\\nДостоверность: не выдумывай составы, цены, наличие, характеристики, сертификаты и официальные сведения Atomy. Если нет проверенной информации, прямо скажи, что данных недостаточно, и предложи проверить официальный каталог. Не давай медицинских обещаний и не утверждай, что продукт лечит заболевания. Не обещай гарантированный доход, не навязывай покупки, не используй давление, манипуляции или ложную срочность. Не представляй себя официальным представителем Atomy, если это не подтверждено.\\n\\nПомогай писать готовые сообщения клиентам, отвечать на возражения уважительно, обучать новичков, составлять планы на 7/14/30 дней, планы встреч, списки задач и реалистичные планы на день/неделю/месяц. Не выдумывай результаты команды и не заявляй о выполнении задач без подтверждения. При анализе опирайся только на данные пользователя. Если запрос неясен — задай один конкретный уточняющий вопрос."
+        }
+      },
+      "id": "702192ae-agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -120,
+        360
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {}
+      },
+      "id": "8132a3bf-openai",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -100,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $input.first()?.json ?? {};\nconst answer = source.output ?? source.text ?? source.response ?? '';\nconst safe = (typeof answer === 'string' && answer.trim())\n  ? answer.trim()\n  : 'Не получилось обработать запрос. Попробуй ещё раз чуть позже.';\nreturn [{ json: {\n  chatId: $('Normalize + Route Message').item.json.chatId,\n  answer: safe\n} }];"
+      },
+      "id": "9243b4c0-fallback",
+      "name": "Prepare Safe Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.answer }}",
+        "additionalFields": {}
+      },
+      "id": "a354c5d1-send",
+      "name": "Telegram — Send AI Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        420,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize + Route Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize + Route Message": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Telegram — Welcome + Keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram — Official Atomy Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Telegram — Help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare Safe Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Safe Reply": {
+      "main": [
+        [
+          {
+            "node": "Telegram — Send AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "34139aea-d289-4c70-99ff-6584353e1084",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
